@@ -902,6 +902,13 @@ the forcing test and `fanom_3582379`, then the Nov 11 jobs as listed above.
     the adjoint dJ/dx); (2) Pearson of seed 1/2 vs 42 maps (`eccov4r5_compare_maps.py --pair`) to know which map features are
     robust before comparing with the adjoint; (3) if forcing regression at positive lags stays at corr ~0, drop global forcing and
     state in the paper that daily wind -> AMOC is not learnable from this record (contrast with SST); (4) merge `multi_field`.
+  - **Regression and XAI, owner's decisions (2026-12-03)**: no OI for regression ("There are no bounds to up and down when
+    regression is concerned, so OI wont make sense": an unbounded output has no optimum, the input just grows along the gradient).
+    Regression gets LRP only (already in `gen_pipeline.slurm`). **Idea, not implemented**: input gradients as a third check
+    beside LRP and the adjoint. Owner: "inputxgradient is more like computing delta_J = dJ/dx * delta_x". So the plain network
+    gradient dJ/dx is the direct analogue of the adjoint sensitivity, while gradient x input (and LRP, also an attribution of the
+    output) is the first-order delta J of each point; like for like is gradient vs adjoint dJ/dx, or LRP / gradient x input vs
+    adjoint sensitivity x anomaly. Keep this distinction in the paper's comparison.
 - A collaborator-facing summary of all conclusions was published (private until the owner shares it):
   https://claude.ai/artifact/RngeEWQRRXVYxDvQsDX5gT (source in that session's scratchpad; republish from a new session by passing the URL).
 
