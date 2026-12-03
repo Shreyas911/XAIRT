@@ -861,6 +861,47 @@ the forcing test and `fanom_3582379`, then the Nov 11 jobs as listed above.
     (forcing, L2 10, std, shuffled); contiguous = the best run per dataset in `gen_summary.<id>.out`.
   - If the tests fail, the grid stays `DependencyNeverSatisfied`: read `results/checks/gen_pipeline.360130{7,8}.out` and the step logs,
     fix, `scancel` the grid, resubmit (loop in this session's transcript).
+- **2026-12-03: results of the 2026-11-23 jobs (read in the original long session 3cf0f372, resumed)**. Logs:
+  `<worktree>/scripts_TomsQoI/results/checks/forcing4_summary.3609306.out` (four ideas + regression),
+  `gen_summary.3601339.out` (contiguous grid), `compare_valsplit.3609284.out` (map Pearson). Worktree = `/work/07665/shrey911/ls6/XAIRT_multi_field`.
+  - **SST, contiguous grid (classify)**: best on validation L2 10 c1 (val 0.799, test 0.656); test 0.675 (c3), 0.681 (c6), majority
+    0.555. L2 0.1/1 overfit (train ~0.98) with test 0.62-0.65. So L2 10 + contiguous is the setting; consistent with the paper's 60-70%.
+  - **Forcing as-is / reanomalized, contiguous grid (classify)**: at chance everywhere (as-is mean test 0.52-0.56 vs majority 0.554;
+    reanom mean test 0.54-0.66 vs majority 0.729: the reanomalized classes are imbalanced, and every run is **below** majority).
+    Validation accuracy is often far below 0.5 (e.g. 0.23-0.30): the validation block sits in one long AMOC regime, so the
+    contiguous split plus multi-year AMOC regimes make forcing classification ill-posed with this record length.
+  - **Four forcing ideas (classify)**: hp365 asis/reanom ~chance (0.52/0.50); mean30 0.544; **mean90 0.557, but test 0.70/0.72 at
+    lags -60/-30** (chance elsewhere); longlags chance (0.536); natl c1/c3 0.567/0.569 (≈ majority 0.554, val 0.31-0.33);
+    combo_hp (natl + mean90 + hp365) 0.560 vs majority 0.527, **0.69/0.66 at -60/-30**; combo_long chance. Skill appears only at
+    negative lags with a 90-day trailing mean, i.e. where the input window overlaps the QoI's 61-day window: probably
+    co-variability / the QoI responding to the same wind, not a forcing-precedes-AMOC signal. Positive lags (the adjoint-relevant
+    direction) are at chance in every forcing configuration.
+  - **Regression (2026-11-23 jobs) was broken**: SGD lr 0.01 + MSE on the unbounded linear output **diverged in epoch 0** (train
+    loss ~1e31 in `gen_s_reg_c1_3609313/LRP_torch.log`), leaving dead ReLUs: constant output (train R^2 = 0.000, corr NaN) and then a
+    NaN loss -> `RuntimeError: No checkpoint saved` (3609313 s_reg_c1, 3609316 f_reg_natl_c3, 3609318 f_reg_reanom_natl failed).
+    The "finished" runs also had collapsed lags (f_reg_global_c3 lags 0, 120-180; s_reg_c3 lag 180, whose LRP map is blank). Despite
+    this: **s_reg_c3 test corr 0.56-0.64 at lags -30..30**, LRP maps physical (equatorial Pacific/ENSO band, NE Pacific coast, Gulf
+    Stream); **f_reg_natl_mean90 test corr 0.57/0.58 at -60/-30, 0.39 at 0**, R^2 ≤ 0.32.
+  - **Map comparison 3609284**: forcing OI shuffled vs contiguous Pearson 0.13-0.79 (0.79 at lag 0, ~0.2 at long lags: the
+    shuffled OI is not stable); shuffled as-is vs reanom OI 0.64-0.84 (similar maps). SST lines earlier in the same file.
+  - **Fix, `multi_field` commit `dea34e9`**: `TrainTorchFullyConnectedNN(..., clip_grad_norm=None)` (clips after `backward()`;
+    default None = classification unchanged); `--lr-scale` (multiplies `step_decay`) and `--clip-grad` (≤ 0 off) in
+    `eccov4r5_common.py`, default 0.1 and 1.0 for `--task regress`, 1 and none for classify; the Torch script prints
+    "training: lr scale ..., gradient clipping ...". Dev test **3635884** (`s_reg_c1_fixtest`: SST regress c1, lags -60 0 120,
+    100 epochs; the three lags that diverged). Check its `LRP_torch.log` Epoch 0 loss is O(1) and R^2 train > 0.
+  - **Queued 2026-12-03** (owner: "Start any number of more jobs that you need to, based on the results"),
+    `<worktree>/scripts_TomsQoI/results/checks/submit_dec03.sh`, IDs in `dec03_ids.txt`, all gpu-a100 10 h, `afterok:3635884`:
+    regression rerun with the fix 3635885 `s_reg2_c1`, 3635886 `s_reg2_c3`, 3635887 `s_reg2_c6`, 3635888 `f_reg2_global_c3`,
+    3635889 `f_reg2_natl_c3`, 3635890 `f_reg2_natl_mean90`, 3635891 `f_reg2_reanom_natl`, 3635892 `f_reg2_long_natl_mean90` (long
+    lags); new 3635893 `f_reg2_natl_mean30`, 3635894 `f_reg2_natl_mean90_c1`, 3635895 `f_reg2_natl_mean180`; SST classifier seed
+    robustness (contiguous L2 10; seed 42 = 3601310/11) 3635896 `s_seed1_c3`, 3635897 `s_seed2_c3`, 3635898 `s_seed1_c6`.
+    Summary **3635899** (`forcing4_summary.slurm`, afterany all): `checks/forcing4_summary.3635899.out` (lists all `gen_f_*`/`gen_s_*`,
+    old and new; the `reg2`/`seed` names are the new ones). If 3635884 fails, all stay `DependencyNeverSatisfied`: fix, `scancel`,
+    rerun `submit_dec03.sh` (delete `dec03_ids.txt` first, update the `DEP` line).
+  - **Next, when these finish**: (1) regression vs classification LRP maps for SST (regression explains the QoI itself, closest to
+    the adjoint dJ/dx); (2) Pearson of seed 1/2 vs 42 maps (`eccov4r5_compare_maps.py --pair`) to know which map features are
+    robust before comparing with the adjoint; (3) if forcing regression at positive lags stays at corr ~0, drop global forcing and
+    state in the paper that daily wind -> AMOC is not learnable from this record (contrast with SST); (4) merge `multi_field`.
 - A collaborator-facing summary of all conclusions was published (private until the owner shares it):
   https://claude.ai/artifact/RngeEWQRRXVYxDvQsDX5gT (source in that session's scratchpad; republish from a new session by passing the URL).
 
