@@ -129,6 +129,13 @@ def parse_args(backend, extra_args = None):
                         "(its 61-day running mean, divided by its std over the training period), 1 linear output, MSE; metrics "
                         "R^2, correlation and the accuracy of its sign; LRP of the output for samples predicted positive and of "
                         "minus the output for those predicted negative; no OI or analyze (they refuse it)")
+    p.add_argument("--lr-scale", type=float, default=None,
+                   help="(PyTorch) multiply the step_decay learning rate (0.01, halved every 50 epochs) by this. Default 1 "
+                        "for classify, 0.1 for regress (MSE with SGD at 0.01 diverged: loss 1e31 in the first epoch, then a "
+                        "constant output, jobs 3609313/16/18)")
+    p.add_argument("--clip-grad", type=float, default=None,
+                   help="(PyTorch) clip the L2 norm of all gradients per step to this; <= 0: no clipping. Default none for "
+                        "classify, 1.0 for regress")
     p.add_argument("--qoi-highpass", type=int, default=0,
                    help="remove the centered N-day running mean from the daily QoI before its 61-day running mean and sign "
                         "make the classes, so that the classes follow the QoI's variability faster than N days and not its "

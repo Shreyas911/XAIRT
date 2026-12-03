@@ -35,11 +35,21 @@ METHODS = [dict(name='lrp.alpha_1_beta_0_IB', title = 'LRP-A1B0-B', optParams = 
 
 def make_train_fn(args):
 
+    task = getattr(args, "task", "classify")
+    regress = task == 'regress'
+    lr_scale = getattr(args, "lr_scale", None)
+    lr_scale = (0.1 if regress else 1.0) if lr_scale is None else lr_scale
+    clip = getattr(args, "clip_grad", None)
+    clip = (1.0 if regress else None) if clip is None else (clip if clip > 0 else None)
+    decay = common.step_decay if lr_scale == 1.0 else (lambda epoch: lr_scale * common.step_decay(epoch))
+    print(f"training: lr scale {lr_scale}, gradient clipping {clip}")
+
     def train(x_t, y_t, x_v, y_v, lag, layers, class_weight, models_dir):
 
         T = TrainTorchFullyConnectedNN(x_t, y_t,
                                        layers = layers,
-                                       losses = common.losses(getattr(args, "task", "classify")),
+                                       losses = common.losses(task),
+                                       clip_grad_norm = clip,
                                        optimizer = 'sgd',    # nesterov, momentum 0.9
                                        learning_rate = 0.01,
                                        metrics = [],         # ignored, accuracy and F1 are computed afterwards
@@ -49,7 +59,7 @@ def make_train_fn(args):
                                        random_nn_seed = args.seed, class_weight = class_weight,
                                        verbose = 1)
 
-        best_model = T.quickTrain(common.step_decay)
+        best_model = T.quickTrain(decay)
 
         # Captum LRP does not support the final Softmax, the layers are shared with best_model
         return best_model, model_wo_softmax_torch(best_model)

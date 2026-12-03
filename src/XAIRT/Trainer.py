@@ -256,6 +256,7 @@ class TrainTorchFullyConnectedNN:
                  random_nn_seed: Optional[int] = None,
                  decay_rate: Optional[float] = None,
                  learning_rate: Optional[float] = None,
+                 clip_grad_norm: Optional[float] = None,
                  **kwargs: Dict[str, Any]) -> None:
 
         super().__init__()
@@ -279,6 +280,9 @@ class TrainTorchFullyConnectedNN:
         self.losses_cfg = losses
         self.opt_name   = optimizer.lower()
         self.learning_rate = learning_rate
+        # Max L2 norm of all gradients per step (torch clip_grad_norm_), None: no clipping. Unbounded outputs (MSE regression)
+        # can diverge with SGD where the bounded softmax does not.
+        self.clip_grad_norm = clip_grad_norm
         self.decay_rate = decay_rate
         self.metrics    = metrics
         self.verbose    = verbose
@@ -566,6 +570,8 @@ class TrainTorchFullyConnectedNN:
 
                 total_loss = loss + reg
                 total_loss.backward()
+                if self.clip_grad_norm is not None:
+                    torch.nn.utils.clip_grad_norm_(self.model.parameters(), self.clip_grad_norm)
                 optimizer.step()
 
                 # Keras applies constraints after every weight update
