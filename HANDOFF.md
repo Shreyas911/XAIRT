@@ -952,6 +952,26 @@ the forcing test and `fanom_3582379`, then the Nov 11 jobs as listed above.
       6x6 LLC90 cells, ~6 deg): the network input is the block mean, so the matching sensitivity is the **sum** of the pointwise
       adjoint sensitivities over the block (dJ per unit change of the block mean), not their mean. Caveat: c6 had the lowest
       regression-vs-classification map agreement (0.54-0.65); the ensemble means (3696645) tell whether that is seed noise.
+    - **Big test batch, 2026-12-19 (owner: "Add more and more tests. The machines are relatively less busy ... Overload it if you
+      want")**. New worktree **`/work/07665/shrey911/ls6/XAIRT_arch_tests`**, branch `arch_tests` (from `multi_field` 9684530,
+      pushed), commit `2c5f99c`: `--hidden H1 H2` (sizes of the two hidden layers, default 8 8 = published; `make_layers(...,
+      hidden)`, carried by `ctx.layers`, so OI/analyze/saved-model loading follow). A separate worktree because the 17 ensemble jobs
+      queued in `multi_field` read its code at start. Its `results/checks/` has copies of `gen_pipeline.slurm` and
+      `forcing4_summary.py`; submit from the worktree root (a submit from `checks/` breaks the relative paths: 3696650 cancelled).
+      Dev test **3696651** (`s_h32_test`, c6, hidden 32 8, test mode).
+      **Feeder** `<multi_field>/scripts_TomsQoI/results/checks/feed_dec19.sh`, detached (`setsid nohup`, plain bash on the login
+      node), reads `jobs_dec19.txt` (34 jobs, `DIR|NAME|ONE_SBATCH_OPTION|OPTIONS`), submits whenever fewer than 33 are queued
+      (4 h each), log `feed_dec19.log`, IDs `feed_dec19_ids.txt`, then **`final_dec19.slurm`** afterany all: metrics of all
+      `gen_s_*`/`gen_f_*` runs in both worktrees and seed agreement (`eccov4r5_ensemble_maps.py`) of each hidden-width group, log
+      `checks/final_dec19.<id>.out`. All SST contiguous validation. Jobs:
+      - A (arch_tests, afterok 3696651): hidden 32 8 class c6 seeds 42,1-4; hidden 32 8 regress c6 seeds 42,1-4; hidden 64 16
+        class c6 seeds 42,1,2; hidden 4 4 class c6 seeds 42,1,2. Question: does a wider first layer raise seed-to-seed map
+        agreement (compare member-member with the 8 8 ensembles of 3696645) without losing skill?
+      - B (multi_field): L2 sweep at c6, class L2 3/30/100, regress L2 1/3/30/100; coarsen 9 and 12, class and regress; validation
+        gap 0/180/365 (class c6; leakage robustness, default 60); fine lags -90..365 (13 lags, `LAGS` env) class and regress c6;
+        forcing natl mean90 c6 class and regress.
+      If the feeder dies (`pgrep -f feed_dec19.sh` empty before "feeder done" in its log), restart it on the lines of
+      `jobs_dec19.txt` not yet in `feed_dec19_ids.txt`.
   - **Regression and XAI, owner's decisions (2026-12-03)**: no OI for regression ("There are no bounds to up and down when
     regression is concerned, so OI wont make sense": an unbounded output has no optimum, the input just grows along the gradient).
     Regression gets LRP only (already in `gen_pipeline.slurm`). **Idea, not implemented**: input gradients as a third check
