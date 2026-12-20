@@ -51,17 +51,18 @@ def class_probs(out):
         return np.column_stack([out[:, 0] >= 0, out[:, 0] < 0]).astype(np.float32)
     return out
 
-def make_layers(n_features, l2_first = 10.0, task = 'classify'):
+def make_layers(n_features, l2_first = 10.0, task = 'classify', hidden = (8, 8)):
     """l2_first: the L2 penalty of the first hidden layer, 10 in the published SST experiment (--l2-first). task 'regress': one
-    linear output instead of the 2 softmax ones."""
+    linear output instead of the 2 softmax ones. hidden: the sizes of the two hidden layers (--hidden), 8 8 as published."""
     if task == 'regress':
-        layers = make_layers(n_features, l2_first)
+        layers = make_layers(n_features, l2_first, hidden = hidden)
         layers[-1] = dict(layers[-1], size = 1, activation = None)
         return layers
+    h1, h2 = hidden
     return [{'size': n_features, 'activation': None     , 'use_bias': None},
-            {'size': 8         , 'activation': 'relu'   , 'use_bias': True,
+            {'size': h1        , 'activation': 'relu'   , 'use_bias': True,
              'l1_w_reg': 0.0, 'l1_b_reg': 0.0, 'l2_w_reg': l2_first, 'l2_b_reg': l2_first},
-            {'size': 8         , 'activation': 'relu'   , 'use_bias': True,
+            {'size': h2        , 'activation': 'relu'   , 'use_bias': True,
              'l1_w_reg': 0.0, 'l1_b_reg': 0.0, 'l2_w_reg': 0.01, 'l2_b_reg': 0.01},
             {'size': 2         , 'activation': 'softmax', 'use_bias': True,
              'l1_w_reg': 0.0, 'l1_b_reg': 0.0, 'l2_w_reg': 0.01, 'l2_b_reg': 0.01, 'bias_constraint': None}]
@@ -129,6 +130,9 @@ def parse_args(backend, extra_args = None):
                         "(its 61-day running mean, divided by its std over the training period), 1 linear output, MSE; metrics "
                         "R^2, correlation and the accuracy of its sign; LRP of the output for samples predicted positive and of "
                         "minus the output for those predicted negative; no OI or analyze (they refuse it)")
+    p.add_argument("--hidden", type=int, nargs=2, default=[8, 8], metavar=("H1", "H2"),
+                   help="sizes of the two hidden layers (default 8 8, as published). A wider first layer (e.g. 32 8) tests "
+                        "whether the seed-to-seed spread of the LRP maps comes from the narrow first layer")
     p.add_argument("--lr-scale", type=float, default=None,
                    help="(PyTorch) multiply the step_decay learning rate (0.01, halved every 50 epochs) by this. Default 1 "
                         "for classify, 0.1 for regress (MSE with SGD at 0.01 diverged: loss 1e31 in the first epoch, then a "
@@ -494,7 +498,8 @@ def make_context(args):
     return types.SimpleNamespace(X = X, oneHotCost = oneHotCost, targets = targets, task = task,
                                  wetpoints = wetpoints, XC = XC, YC = YC, fields = list(args.fields),
                                  coarse = coarse,
-                                 layers = make_layers(X.shape[1], args.l2_first, task),
+                                 layers = make_layers(X.shape[1], args.l2_first, task,
+                                                      hidden = tuple(getattr(args, 'hidden', None) or (8, 8))),
                                  class_weight = class_weights(oneHotCost, n_test) if task == 'classify' else None,
                                  idx = idx,
                                  val_split = args.val_split, val_gap = args.val_gap,
