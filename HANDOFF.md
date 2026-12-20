@@ -982,6 +982,12 @@ the forcing test and `fanom_3582379`, then the Nov 11 jobs as listed above.
       which may explain part of our overfitting; a 100-epoch run is a cheap test). They state LRP as formulated is "not well
       suited for interpreting neural networks tasked with regression": our regression LRP (explain the output for predicted
       positives, minus the output for predicted negatives) needs justifying in the paper.
+    - **100-epoch runs (owner: "Try it, but more epochs is not always bad")**: our `quickTrain` keeps the best-validation-loss
+      checkpoint, so 500 epochs already acts like early stopping (Toms et al. had no validation set, hence a fixed 100). Second
+      feeder `checks/feed_ep100.sh` (detached, retries a failed sbatch), list `jobs_ep100.txt`, log `feed_ep100.log`, IDs
+      `feed_ep100_ids.txt`: `s_ep100_class_c6_s{42,1,2}` and `s_ep100_reg_c6_s{42,1,2}` (SST contiguous L2 10 c6, `--epochs 100`,
+      multi_field). Compare with the 500-epoch seeds 42/1/2 of the c6 ensembles; `final_dec19` picks them up only if they finish
+      before it runs, otherwise rerun `forcing4_summary.py` on `<multi_field>/scripts_TomsQoI/results`.
   - **Regression and XAI, owner's decisions (2026-12-03)**: no OI for regression ("There are no bounds to up and down when
     regression is concerned, so OI wont make sense": an unbounded output has no optimum, the input just grows along the gradient).
     Regression gets LRP only (already in `gen_pipeline.slurm`). **Idea, not implemented**: input gradients as a third check
