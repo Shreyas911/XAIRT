@@ -933,6 +933,20 @@ the forcing test and `fanom_3582379`, then the Nov 11 jobs as listed above.
       differs about as much as two seeds do, or a little more. **Implication**: before comparing with the adjoint, average
       LRP over a seed ensemble (5-10 seeds) so single-network noise does not dominate; the comparison then needs a
       seed-spread baseline (adjoint-vs-LRP Pearson must be judged against the ~0.7-0.8 seed-to-seed ceiling).
+    - **Seed ensembles queued 2026-12-19** (owner: "Do that"): SST contiguous L2 10 c6, gpu-a100 4 h each: classification seeds
+      2-9 `s_ens_class_c6_s<seed>` 3696628-3696635 (with 42 = 3601311 and 1 = 3635898: 10 members), regression seeds 1-9
+      `s_ens_reg_c6_s<seed>` 3696636-3696644 (with 42 = 3635887: 10 members). IDs in `checks/ensemble_dec19_ids.txt`. Then
+      **3696645** (`checks/ensemble_dec19.slurm`, dev, afterany): new `scripts_TomsQoI/eccov4r5_ensemble_maps.py` (multi_field)
+      writes `results/ensemble_sst_{class,reg}_c6/ensemble_mean.nc` + `ensemble_stats.json` and prints per map member-member,
+      member-rest (leave-one-out) and half-vs-half (5 vs 5 means) Pearson; then ensemble regression vs ensemble classification.
+      Log `checks/ensemble_dec19.3696645.out`. Half-vs-half is the reproducibility of a 5-member mean, the ceiling for an
+      LRP-vs-adjoint correlation. Not yet done: plotting the ensemble-mean maps (`plot_maps`/the LRP figure code on the .nc).
+    - **Why seeds diverge (told the owner)**: the problem is underdetermined (thousands of strongly correlated inputs, ~8000
+      autocorrelated days = far fewer independent samples), so many networks fit equally well and give relevance to different
+      members of a group of correlated grid points (Rashomon effect); the 8-unit first hidden layer + A1B0 blocking makes each map
+      depend on which few units are active. Agreement is lowest at lags with the least skill. Recommendation: keep the published
+      architecture, use seed ensembles; optional sensitivity test (not implemented): wider first hidden layer (e.g. 32) or a
+      spatial-smoothness penalty on the first-layer weights.
   - **Regression and XAI, owner's decisions (2026-12-03)**: no OI for regression ("There are no bounds to up and down when
     regression is concerned, so OI wont make sense": an unbounded output has no optimum, the input just grows along the gradient).
     Regression gets LRP only (already in `gen_pipeline.slurm`). **Idea, not implemented**: input gradients as a third check
