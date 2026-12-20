@@ -902,6 +902,20 @@ the forcing test and `fanom_3582379`, then the Nov 11 jobs as listed above.
     the adjoint dJ/dx); (2) Pearson of seed 1/2 vs 42 maps (`eccov4r5_compare_maps.py --pair`) to know which map features are
     robust before comparing with the adjoint; (3) if forcing regression at positive lags stays at corr ~0, drop global forcing and
     state in the paper that daily wind -> AMOC is not learnable from this record (contrast with SST); (4) merge `multi_field`.
+  - **2026-12-19: all 2026-12-03 jobs COMPLETED** (summary `checks/forcing4_summary.3635899.out`; each run 15-40 min, not 10 h).
+    - **Fix verified** (dev 3635884): epoch-0 loss ~145 (includes L2 10 penalty), falls to ~0.2 by epoch 90; no collapse at any lag.
+    - **SST regression works** (mean test corr / R^2): c1 0.34 / -0.04 (overfits, train R^2 0.95); **c3 0.42 / 0.13, lag 0 corr
+      0.73 R^2 0.51**; **c6 0.47 / 0.20, corr 0.56-0.72 at lags -30..60, > 0.39 at all lags >= 30**. Sign accuracy c6 0.660 (as the
+      c6 classifier 0.681). LRP (`gen_s_reg2_c6_3635887/LRP_torch/a1b0_b_pos_torch.png`): equatorial Pacific/ENSO band dominant at
+      lags 0-90, NE Pacific coast, Gulf Stream; noisier at 120-180. Lag -60 bad in c1/c3 (test corr -0.2/-0.4).
+    - **Forcing regression**: global and natl without time mean ~0 corr except lag 0 (0.31-0.38); reanom natl ~0; **natl mean90 c3
+      corr 0.58/0.66 at -60/-30, 0.35 at 0, ~0 at lags >= 60**; mean90 c1 similar; mean30 0.65 at lag 0; mean180 0.27-0.40 at
+      -60..30. Long lags ~0. Same conclusion as classification: wind skill only at lags <= 30 with time-mean inputs; no skill
+      where forcing precedes AMOC by >= 60 days.
+    - **SST classifier seeds** (contiguous L2 10): c3 seed 1 test 0.684, seed 2 0.647 (seed 42 0.675); c6 seed 1 0.692 (42: 0.681):
+      accuracy robust to seed.
+    - Map robustness job **3696618** (`checks/compare_dec19.slurm`, dev): Pearson per lag of seed 1/2 vs 42 (c3, c6), regression
+      vs classification (c3, c6), reg c3 vs c6; log `checks/compare_dec19.3696618.out`.
   - **Regression and XAI, owner's decisions (2026-12-03)**: no OI for regression ("There are no bounds to up and down when
     regression is concerned, so OI wont make sense": an unbounded output has no optimum, the input just grows along the gradient).
     Regression gets LRP only (already in `gen_pipeline.slurm`). **Idea, not implemented**: input gradients as a third check
