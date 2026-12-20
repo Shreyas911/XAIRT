@@ -972,6 +972,16 @@ the forcing test and `fanom_3582379`, then the Nov 11 jobs as listed above.
         forcing natl mean90 c6 class and regress.
       If the feeder dies (`pgrep -f feed_dec19.sh` empty before "feeder done" in its log), restart it on the lines of
       `jobs_dec19.txt` not yet in `feed_dec19_ids.txt`.
+    - **Toms, Barnes & Ebert-Uphoff 2020** (JAMES 12(9), doi 10.1029/2019MS002002; arXiv 1912.01752v2), checked 2026-12-19 by
+      reading the arXiv HTML (sections 1-3.2 verbatim, 4 onward and the appendix from a summary, so verify there): **one network
+      per example, no seed ensembles, no averaging across networks** (LRP composites over samples only); sensitivity to the seed
+      or to retraining **not discussed** (only optimal-input start, zeros vs noise, and L2 5-50 said not to matter).
+      **Contiguous split** (seasonal SST: train 1950-2000, test 2000-2018, no validation set) with **67% test accuracy**
+      (the owner's "60-70%"). Same architecture as ours: 2 hidden layers of 8 ReLU, softmax 2, L2 10 on the first layer and 0.01
+      elsewhere (25 for ENSO), Nesterov SGD lr 0.01 halved every 50 epochs, **100 epochs** (our scripts and the notebook: 500,
+      which may explain part of our overfitting; a 100-epoch run is a cheap test). They state LRP as formulated is "not well
+      suited for interpreting neural networks tasked with regression": our regression LRP (explain the output for predicted
+      positives, minus the output for predicted negatives) needs justifying in the paper.
   - **Regression and XAI, owner's decisions (2026-12-03)**: no OI for regression ("There are no bounds to up and down when
     regression is concerned, so OI wont make sense": an unbounded output has no optimum, the input just grows along the gradient).
     Regression gets LRP only (already in `gen_pipeline.slurm`). **Idea, not implemented**: input gradients as a third check
