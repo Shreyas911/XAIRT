@@ -947,6 +947,11 @@ the forcing test and `fanom_3582379`, then the Nov 11 jobs as listed above.
       depend on which few units are active. Agreement is lowest at lags with the least skill. Recommendation: keep the published
       architecture, use seed ensembles; optional sensitivity test (not implemented): wider first hidden layer (e.g. 32) or a
       spatial-smoothness penalty on the first-layer weights.
+    - **Owner (2026-12-19): "6x6 is a good idea it seems"** -> c6 is the working setting for SST (best test skill in both tasks,
+      least overfitting, smoothest maps). **For the adjoint comparison, coarsen the adjoint the same way** (`coarse_index` blocks,
+      6x6 LLC90 cells, ~6 deg): the network input is the block mean, so the matching sensitivity is the **sum** of the pointwise
+      adjoint sensitivities over the block (dJ per unit change of the block mean), not their mean. Caveat: c6 had the lowest
+      regression-vs-classification map agreement (0.54-0.65); the ensemble means (3696645) tell whether that is seed noise.
   - **Regression and XAI, owner's decisions (2026-12-03)**: no OI for regression ("There are no bounds to up and down when
     regression is concerned, so OI wont make sense": an unbounded output has no optimum, the input just grows along the gradient).
     Regression gets LRP only (already in `gen_pipeline.slurm`). **Idea, not implemented**: input gradients as a third check
