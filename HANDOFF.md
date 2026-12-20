@@ -915,7 +915,24 @@ the forcing test and `fanom_3582379`, then the Nov 11 jobs as listed above.
     - **SST classifier seeds** (contiguous L2 10): c3 seed 1 test 0.684, seed 2 0.647 (seed 42 0.675); c6 seed 1 0.692 (42: 0.681):
       accuracy robust to seed.
     - Map robustness job **3696618** (`checks/compare_dec19.slurm`, dev): Pearson per lag of seed 1/2 vs 42 (c3, c6), regression
-      vs classification (c3, c6), reg c3 vs c6; log `checks/compare_dec19.3696618.out`.
+      vs classification (c3, c6), reg c3 vs c6; log `checks/compare_dec19.3696618.out`. **Result** (Pearson, mean over the 9
+      lags and pos/neg, min in brackets):
+
+      | pair | composite | LRP-A1B0-B | LRP-A1B0 |
+      |---|---|---|---|
+      | seed 1 vs 42, c3 | 0.99 (0.97) | 0.70 (0.48) | 0.80 (0.60) |
+      | seed 2 vs 42, c3 | 0.98 (0.92) | 0.70 (0.52) | 0.81 (0.62) |
+      | seed 1 vs 2, c3 | 0.98 (0.93) | 0.66 (0.35) | 0.76 (0.47) |
+      | seed 1 vs 42, c6 | 0.99 (0.97) | 0.67 (0.40) | 0.79 (0.56) |
+      | regression vs classification, c3 | 0.98 (0.83) | 0.61 (0.44) | 0.74 (0.61) |
+      | regression vs classification, c6 | 0.98 (0.96) | 0.54 (0.25) | 0.65 (0.32) |
+      | regression c3 vs c6 | 0.98 (0.95) | 0.76 (0.44) | 0.81 (0.46) |
+
+      The composite (mean input of the explained samples) is ~0.98 by construction (nearly the same samples), a ceiling, not
+      evidence. LRP maps: moderately seed-robust (A1B0 ~0.8, A1B0-B ~0.7; lowest at lags 90-150); regression vs classification
+      differs about as much as two seeds do, or a little more. **Implication**: before comparing with the adjoint, average
+      LRP over a seed ensemble (5-10 seeds) so single-network noise does not dominate; the comparison then needs a
+      seed-spread baseline (adjoint-vs-LRP Pearson must be judged against the ~0.7-0.8 seed-to-seed ceiling).
   - **Regression and XAI, owner's decisions (2026-12-03)**: no OI for regression ("There are no bounds to up and down when
     regression is concerned, so OI wont make sense": an unbounded output has no optimum, the input just grows along the gradient).
     Regression gets LRP only (already in `gen_pipeline.slurm`). **Idea, not implemented**: input gradients as a third check
